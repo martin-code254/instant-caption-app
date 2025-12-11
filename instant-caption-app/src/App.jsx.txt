@@ -1,0 +1,6 @@
+import React from 'react'
+import InstantCaptionMVP from './InstantCaptionMVP'
+
+export default function App(){
+  return <InstantCaptionMVP />
+}

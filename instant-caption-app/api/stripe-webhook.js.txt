@@ -1,0 +1,31 @@
+// api/stripe-webhook.js
+import Stripe from 'stripe';
+import { buffer } from 'node:stream/consumers';
+
+const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+
+export default async function handler(req, res) {
+  if (req.method !== 'POST') return res.status(400).send('Bad request');
+
+  const sig = req.headers['stripe-signature'];
+  const endpointSecret = process.env.STRIPE_WEBHOOK_SECRET;
+  let event;
+
+  // Vercel raw body handling: use buffer
+  const buf = await buffer(req);
+  try {
+    event = stripe.webhooks.constructEvent(buf, sig, endpointSecret);
+  } catch (err) {
+    console.log('Webhook signature verification failed.', err);
+    return res.status(400).send(`Webhook Error: ${err.message}`);
+  }
+
+  // Handle the event
+  if (event.type === 'checkout.session.completed') {
+    const session = event.data.object;
+    // TODO: update your database / user entitlement here using session.metadata or customer email
+    console.log('Payment succeeded for session', session.id);
+  }
+
+  res.json({ received: true });
+}
